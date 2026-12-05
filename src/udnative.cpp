@@ -195,7 +195,7 @@ void Uudnative::execDemoRead (FFrame& Stack, RESULT_DECL)
 
 	FURL URL(&BaseURL, *myfile, TRAVEL_Absolute);
 	URL.Map += TEXT(".dem");		
-	debugf( TEXT("Opening demo driver to read demo file '%s'"), *URL.Map );
+	debugf(TEXT("Opening demo driver to read demo file '%ls' from '%ls'"), *URL.Map, *myfile);
 	
 	if (DemoDriver)
 	{
