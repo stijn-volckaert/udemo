@@ -75,6 +75,10 @@ class UDemoRecConnection;
 
 #define LTS_OFFSET 1000.0F
 
+// Largest packet record a demo can hold (512+8, the size of the read buffer).
+// A record claiming more is not a packet: the demo is corrupt.
+#define UDEMO_MAX_PACKET 520
+
 /*-----------------------------------------------------------------------------
 	UuDemoDriver - Advanced Demo Driver, supports speed toggling etc	
 -----------------------------------------------------------------------------*/

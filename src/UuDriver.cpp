@@ -178,7 +178,7 @@ void UuDemoDriver::TickDispatch( FLOAT Delta )
 	}	
 
 	UBOOL CheckTime = (ServerConnection->State == USOCK_Pending); //true if should set starttime
-	BYTE Data[520]; //512+8
+	BYTE Data[UDEMO_MAX_PACKET];
 	FTime OldTime;
 	int oldFrame;
 	if(ServerConnection->State==USOCK_Pending || ServerConnection->State==USOCK_Open )
@@ -237,6 +237,12 @@ void UuDemoDriver::TickDispatch( FLOAT Delta )
 
 			//alter timedilation with nofcap here!!!!
 			*FileAr << PacketBytes;
+
+			if (PacketBytes > sizeof(Data))
+			{
+				debugf(TEXT("udemo: This demo is corrupt (packet of %u bytes)"), PacketBytes);
+				goto AtEnd;
+			}
 
 			//stops crashes on truncated demos:
 			if ((FileAr->Tell() + PacketBytes) > (unsigned int) FileAr->TotalSize()) 
@@ -526,7 +532,7 @@ FTime UuDemoDriver::ReadTo(FTime GoalTime, UBOOL bPacketRead)
 	FTime OffsetTime = GetLevel() ? GetLevel()->TimeSeconds : FTime(0.0);
 	FTime BaseTime = ServerPacketTime;
 	int oldFrame;
-	BYTE Data[520]; //512+8
+	BYTE Data[UDEMO_MAX_PACKET];
 	check(ServerConnection);
 	Seeking = TRUE;
 	while (!FileAr->AtEnd() && !FileAr->IsError() )
@@ -565,6 +571,12 @@ FTime UuDemoDriver::ReadTo(FTime GoalTime, UBOOL bPacketRead)
 		if (FileAr->AtEnd() || FileAr->IsError())
 		{
 			debugf(TEXT("udemo: seekto failed - requested %lf - now at %lf - atend %d - iserror %d"), GoalTime.GetDouble(), ServerPacketTime.GetDouble(), FileAr->AtEnd(), FileAr->IsError());
+			Seeking = FALSE;
+			return ServerPacketTime;
+		}
+		if (PacketBytes > sizeof(Data))
+		{
+			debugf(TEXT("udemo: seekto failed - corrupt demo (packet of %u bytes) - requested %lf - now at %lf"), PacketBytes, GoalTime.GetDouble(), ServerPacketTime.GetDouble());
 			Seeking = FALSE;
 			return ServerPacketTime;
 		}
@@ -627,7 +639,7 @@ void UuDemoDriver::getTime()
 		if (FileAr->AtEnd() || FileAr->IsError())
 			break;
 		*FileAr << PacketBytes;
-		if (FileAr->AtEnd() || FileAr->IsError())
+		if (FileAr->AtEnd() || FileAr->IsError() || PacketBytes > UDEMO_MAX_PACKET)
 			break;
 		seekTo=FileAr->Tell() + PacketBytes;
 		if (seekTo>FileAr->TotalSize()) //stops crashes on truncated demos

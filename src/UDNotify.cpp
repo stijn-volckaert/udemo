@@ -71,7 +71,7 @@ void UDReader::getTime(double * time, int * frames)
 		if (FileAr->AtEnd() || FileAr->IsError())
 			break;
 		*FileAr << PacketBytes;
-		if (FileAr->AtEnd() || FileAr->IsError())
+		if (FileAr->AtEnd() || FileAr->IsError() || PacketBytes > UDEMO_MAX_PACKET)
 			break;
 		seekTo=FileAr->Tell() + PacketBytes;
 		if (seekTo>FileAr->TotalSize()) //stops crashes on truncated demos
