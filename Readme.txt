@@ -134,6 +134,8 @@ v3.6.0:
   uninitialized memory, and could show garbage package sizes and versions
 * [FIXED] Downloads were rejected as invalid when the server sent them chunked,
   and their size showed as unknown when it sent its headers in lower case
+* [FIXED] A download started after one that timed out or was cancelled could
+  crash the game: the abandoned download kept its temporary file locked
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps

@@ -32,6 +32,17 @@ void UUZHandler::execAppend (FFrame& Stack, RESULT_DECL)
 	// Create FileWriter if needed
 	if (!UzAr)
 	{
+		// A download that timed out or was cancelled keeps its writer until it is
+		// garbage collected, and the writer holds the file exclusively. Only one
+		// download runs at a time, so any other open writer is an abandoned one.
+		for (TObjectIterator<UUZHandler> It; It; ++It)
+		{
+			if (*It != this && It->UzAr)
+			{
+				delete (FArchive*)It->UzAr;
+				It->UzAr = NULL;
+			}
+		}
 		GLog->Logf(TEXT("Creating temporary file: ") UDEMO_UZ_TMP_FILE);
 		UzAr = GFileManager->CreateFileWriter(UDEMO_UZ_TMP_FILE, FILEWRITE_NoFail, GError);
 	}	
@@ -76,6 +87,7 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 	
 	// Close temp file	
 	delete ((FArchive*)UzAr);	
+	UzAr = NULL;
 
 	// Reopen as file reader
 	FArchive* Reader = GFileManager->CreateFileReader(UDEMO_UZ_TMP_FILE, FILEREAD_NoFail, GError);
@@ -134,6 +146,7 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 	UzDeCompAr = GFileManager->CreateFileWriter(UDEMO_TMP_FILE, FILEWRITE_NoFail, GError);
 	Codec.Decode( *Reader, *(FArchive*)UzDeCompAr );
 	delete (FArchive*)UzDeCompAr;
+	UzDeCompAr = NULL;
     delete Reader; 
 	unguard;	
 
