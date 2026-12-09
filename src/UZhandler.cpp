@@ -43,14 +43,13 @@ void UUZHandler::execAppend (FFrame& Stack, RESULT_DECL)
 const FString FindDir(const FString Filename)
 {
 	FString ext = Filename.Mid(Filename.InStr(TEXT("."),1));
-	int i = 0;
-	for (i=0;i<GSys->Paths.Num();i++)
+	for (INT i = 0; i < GSys->Paths.Num(); i++)
 	{
 		if (GSys->Paths(i).Mid(GSys->Paths(i).InStr(TEXT("*"),1)+1) == ext)
 			return (GSys->Paths(i).Left(GSys->Paths(i).InStr(TEXT("*")))); //return path
 	}
 	// Defaulted to system path
-	return GSys->Paths(0).Left(GSys->Paths(i).InStr(TEXT("*")));
+	return GSys->Paths(0).Left(GSys->Paths(0).InStr(TEXT("*")));
 }
 
 /*-----------------------------------------------------------------------------
