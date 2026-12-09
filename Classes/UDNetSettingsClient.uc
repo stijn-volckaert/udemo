@@ -48,7 +48,7 @@ function Created()
 	DLType.AddItem(LocInMainDirectories);
 //    DLType.AddItem(LocInMainDirectoriesWithINT);
 	DLType.setselectedindex(class'DemoSettings'.default.DownloadType);
-	ControlOffset += 22;
+	DLType.HideWindow(); // downloads always go to the cache, so there is nothing to choose
 
 	Info = UWindowLabelControl(CreateControl(class'UWindowLabelControl', CenterPos, ControlOffset, CenterWidth2, 1));
 	Info.Align = TA_Left;

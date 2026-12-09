@@ -119,7 +119,8 @@ v3.6.0:
 * [FIXED] SeekTo treated negative values below a minute ("-0:30") as positive
 * [FIXED] Downloaded files could clash with or overwrite installed files of the
   same name: they are now always saved into the cache, and only after all
-  checks pass
+  checks pass. The "Save Type" download option is hidden, as it no longer
+  applies
 * [FIXED] Saving a download with an outdated generation anyway did nothing
 * [FIXED] Deleting a demo could delete another file when ".dem" appeared
   elsewhere in its path or name
