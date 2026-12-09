@@ -55,6 +55,8 @@ event DemoReadDone(string Map, bool bServerDemo, float Time, int NumFrames){
 	Control.UserWindow.ShotTime = 1;
 	//force .unr extension on maps (for more efficient downloading)
 	MapItem = Control.Packages.FindPackage(Map);
+	if (MapItem == None) // FindPackage has logged it already
+		return;
 	i = InStr(MapItem.PackageName, ".");
 	if (i == -1)
 		MapItem.PackageName = MapItem.PackageName $ ".unr";
