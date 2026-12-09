@@ -375,7 +375,12 @@ void Uudnative::execGetArray (FFrame& Stack, RESULT_DECL)
 	P_GET_BYTE(element);
 	P_FINISH;
 	const TCHAR *p=*ArrayName;
-	UStructProperty* StructPropertyObject = (UStructProperty*)StaticFindObject(UStructProperty::StaticClass(),StaticFindObject(UClass::StaticClass(),ANY_PACKAGE,TEXT("ChallengeHUD")),p);
+	UClass* ChallengeHUDClass = (UClass*)StaticFindObject(UClass::StaticClass(),ANY_PACKAGE,TEXT("ChallengeHUD"));
+	UStructProperty* StructPropertyObject = ChallengeHUDClass ? (UStructProperty*)StaticFindObject(UStructProperty::StaticClass(),ChallengeHUDClass,p) : NULL;
+	// Only read an element that is really there: from a ChallengeHUD, of an
+	// array it has, inside its bounds. Anything else returns an empty message.
+	if (!aChallengeHUD || !StructPropertyObject || !aChallengeHUD->IsA(ChallengeHUDClass) || element >= StructPropertyObject->ArrayDim)
+		return;
 	*(HUDLocalizedMessage*)Result = *(HUDLocalizedMessage*)( (BYTE*)aChallengeHUD + StructPropertyObject->Offset+element*(StructPropertyObject->ElementSize) );
 	unguard;
 }

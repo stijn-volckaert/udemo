@@ -136,6 +136,8 @@ v3.6.0:
   and their size showed as unknown when it sent its headers in lower case
 * [FIXED] A download started after one that timed out or was cancelled could
   crash the game: the abandoned download kept its temporary file locked
+* [FIXED] udnative.GetArray crashed or read past the HUD for a None or
+  non-ChallengeHUD HUD, an unknown array name or an index out of bounds
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps
