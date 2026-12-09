@@ -78,7 +78,7 @@ function CheckRec()
 	{
 		Ch = Mid(NewName, i, 1);
 		if (InStr("\\/*?<:>\"|", Ch) == -1)
-			Clean = Clean $ Ch;
+			Clean $= Ch;
 	}
 	NameEdit.EditBox.Value = Clean;
 
