@@ -141,7 +141,8 @@ function Resolved( IpAddr Addr )
 // =============================================================================
 event Opened()
 {
-	SendText("GET"@ServerURI@"HTTP/1.1"$cf$"Connection: close"$cf$"Host:"@ServerAddr$":80"$cf$cf);
+	// HTTP/1.0: the body is saved as it comes, and a 1.1 server may send it chunked
+	SendText("GET"@ServerURI@"HTTP/1.0"$cf$"Connection: close"$cf$"Host:"@ServerAddr$":80"$cf$cf);
 	GUI.dlSuccess(1);
 	LinkMode     = MODE_Binary; //force!
 	ReceiveMode  = RMODE_Manual;
@@ -188,8 +189,8 @@ event ReceivedLine( string Line )
 		return;
 	}
 
-	if (left(Line,16)=="Content-Length: ") //size
-		TotalSize = int(mid(Line,16));
+	if (left(Line,15)~="Content-Length:") //size - header names are case-insensitive
+		TotalSize = int(mid(Line,15));
 }
 
 // =============================================================================

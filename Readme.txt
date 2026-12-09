@@ -132,6 +132,8 @@ v3.6.0:
   manager, played or seeked: a record larger than any packet now ends the demo
 * [FIXED] Selecting a demo that needs packages which are not installed read
   uninitialized memory, and could show garbage package sizes and versions
+* [FIXED] Downloads were rejected as invalid when the server sent them chunked,
+  and their size showed as unknown when it sent its headers in lower case
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps
