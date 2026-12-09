@@ -121,6 +121,8 @@ v3.6.0:
   same name: they are now always saved into the cache, and only after all
   checks pass
 * [FIXED] Saving a download with an outdated generation anyway did nothing
+* [FIXED] Deleting a demo could delete another file when ".dem" appeared
+  elsewhere in its path or name
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps

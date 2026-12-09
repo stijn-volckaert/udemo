@@ -84,11 +84,10 @@ void Uudnative::execkill (FFrame& Stack, RESULT_DECL)
 		UDReader * Reader=(UDReader*)DemoDriver->Notify;
 		Reader->Destroy();
 	}
-	// fix name
-	INT i = myfile.Caps().InStr(TEXT(".DEM"));
-	if( i != -1)
-		myfile = myfile.Left(i);
-	myfile += TEXT(".dem");
+	// Buggie: The extension is optional. The name is never cut at a ".dem" found
+	// elsewhere in it: "UT.Demos\x" or "x.demo1" would delete another file.
+	if (myfile.Len() < 4 || appStricmp(*myfile + myfile.Len() - 4, TEXT(".dem")) != 0)
+		myfile += TEXT(".dem");
 	// Delete if exists
 	UBOOL Success = GFileManager->Delete( *myfile, false, true );
 	if (Success)
