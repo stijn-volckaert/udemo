@@ -130,6 +130,8 @@ v3.6.0:
 * [FIXED] Recording a demo cut the typed name at its first dot
 * [FIXED] A corrupt demo could crash the game when selected in the demo
   manager, played or seeked: a record larger than any packet now ends the demo
+* [FIXED] Selecting a demo that needs packages which are not installed read
+  uninitialized memory, and could show garbage package sizes and versions
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps

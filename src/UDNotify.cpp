@@ -95,12 +95,14 @@ void UDReader::NotifyReceivedText( UNetConnection* Connection, const TCHAR* Text
 	if( ParseCommand( &Text, TEXT("USES") ) )
 	{
 		// Dependency information.
-		TCHAR Filename[256];
-		int FileSize;
+		// The fields come from the demo and may be missing, and appFindPackageFile
+		// fills Filename only for an installed package
+		TCHAR Filename[256]=TEXT("");
+		int FileSize=0;
 		TCHAR PackageName[NAME_SIZE]=TEXT("");
 		FString FName;
-		FGuid Guid;
-		int Gen;
+		FGuid Guid(0,0,0,0);
+		int Gen=0;
 		Parse( Text, TEXT("GUID="), Guid );
 		Parse( Text, TEXT("SIZE="), FileSize );
 		Parse( Text, TEXT("PKG="), &PackageName[0], ARRAY_COUNT(PackageName));
