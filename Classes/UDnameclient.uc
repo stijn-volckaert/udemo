@@ -65,11 +65,23 @@ function Notify(UWindowDialogControl C, byte E)
 // =============================================================================
 function CheckRec()
 {
-	local string NewName;
+	local string NewName, Clean, Ch;
+	local int i;
 
 	NewName = NameEdit.GetValue();
 	if (Right(NewName, 4) ~= ".dem")  //check for .dem presense
-		NameEdit.EditBox.Value = Left(NewName, Len(NewName) - 4);
+		NewName = Left(NewName, Len(NewName) - 4);
+
+	// Drop what a file name cannot hold, as the automatic demo name does: a quote
+	// would also end the demorec argument, and '?' would start URL options
+	for (i = 0; i < Len(NewName); i++)
+	{
+		Ch = Mid(NewName, i, 1);
+		if (InStr("\\/*?<:>\"|", Ch) == -1)
+			Clean = Clean $ Ch;
+	}
+	NameEdit.EditBox.Value = Clean;
+
 	if (UDClientWindow(OwnerWindow).demos.FindItemIndex(NameEdit.GetValue(), true) != -1) //prompt user.
 		overwrite = MessageBox(LocConfirmFileOverwrite, LocConfirmFileOverwritePrefix $ 
 			NameEdit.GetValue() $ LocConfirmFileOverwriteSuffix, MB_YesNo, MR_No, MR_None);

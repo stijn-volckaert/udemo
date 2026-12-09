@@ -127,7 +127,8 @@ v3.6.0:
 * [FIXED] Renaming a demo deleted it when the name was left unchanged or only
   its letter case changed, replaced another demo of the same name, and cut the
   new name at its first dot
-* [FIXED] Recording a demo cut the typed name at its first dot
+* [FIXED] Recording a demo cut the typed name at its first dot, and passed on
+  characters a file name cannot hold
 * [FIXED] A corrupt demo could crash the game when selected in the demo
   manager, played or seeked: a record larger than any packet now ends the demo
 * [FIXED] Selecting a demo that needs packages which are not installed read
