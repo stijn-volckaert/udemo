@@ -117,6 +117,10 @@ v3.6.0:
   demo position: "JumpTo 11:40" stops where the HUD (and F1) shows 11:40 left,
   "JumpTo +30" moves half a minute of match time further into the demo
 * [FIXED] SeekTo treated negative values below a minute ("-0:30") as positive
+* [FIXED] Downloaded files could clash with or overwrite installed files of the
+  same name: they are now always saved into the cache, and only after all
+  checks pass
+* [FIXED] Saving a download with an outdated generation anyway did nothing
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps

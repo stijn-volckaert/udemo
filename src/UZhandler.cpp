@@ -15,6 +15,9 @@
 #endif
 IMPLEMENT_CLASS(UUZHandler);
 
+#define UDEMO_TMP_FILE TEXT("udemo.tmp")
+#define UDEMO_UZ_TMP_FILE TEXT("udemouz.tmp")
+
 /*-----------------------------------------------------------------------------
 	execAppend - The files are downloaded using a uscript TcpLink class. Every
 	file is received in chunks of 255 bytes. The 255 byte arrays are then pushed
@@ -29,8 +32,8 @@ void UUZHandler::execAppend (FFrame& Stack, RESULT_DECL)
 	// Create FileWriter if needed
 	if (!UzAr)
 	{
-		GLog->Logf(TEXT("Creating temporary file: udemouz.tmp"));
-		UzAr = GFileManager->CreateFileWriter( TEXT("udemouz.tmp"), FILEWRITE_NoFail, GError );
+		GLog->Logf(TEXT("Creating temporary file: ") UDEMO_UZ_TMP_FILE);
+		UzAr = GFileManager->CreateFileWriter(UDEMO_UZ_TMP_FILE, FILEWRITE_NoFail, GError);
 	}	
 	// Append
 	((FArchive*)UzAr)->Serialize(B, Count);
@@ -38,35 +41,44 @@ void UUZHandler::execAppend (FFrame& Stack, RESULT_DECL)
 }
 
 /*-----------------------------------------------------------------------------
-	FindDir - Find the path associated with this file extension
+	InstallDownload - Move the checked package from UDEMO_TMP_FILE into the cache.
+	Downloads never go into the game folders: there a package can clash with
+	an installed file of the same name in another folder (Credits.umx vs
+	Credits.utx), while the cache keys every file by its GUID.
 -----------------------------------------------------------------------------*/
-const FString FindDir(const FString Filename)
+static UBOOL InstallDownload(FString& Filename, FGuid& Guid)
 {
-	FString ext = Filename.Mid(Filename.InStr(TEXT("."),1));
-	for (INT i = 0; i < GSys->Paths.Num(); i++)
+	FString CacheFile = FString::Printf(TEXT("%ls") PATH_SEPARATOR TEXT("%ls%ls"), *GSys->CachePath, Guid.String(), *GSys->CacheExt);
+	GLog->Logf(TEXT("Moving ") UDEMO_TMP_FILE TEXT(" to %ls"), *CacheFile);
+	GFileManager->MakeDirectory(*GSys->CachePath, 1);
+	if (!GFileManager->Move(*CacheFile, UDEMO_TMP_FILE, 1, 1))
 	{
-		if (GSys->Paths(i).Mid(GSys->Paths(i).InStr(TEXT("*"),1)+1) == ext)
-			return (GSys->Paths(i).Left(GSys->Paths(i).InStr(TEXT("*")))); //return path
+		GWarn->Logf(TEXT("Failed to move ") UDEMO_TMP_FILE TEXT(" to %ls"), *CacheFile);
+		return FALSE;
 	}
-	// Defaulted to system path
-	return GSys->Paths(0).Left(GSys->Paths(0).InStr(TEXT("*")));
+
+	// Name the file in cache.ini only once it is really there
+	FConfigCacheIni CacheIni;
+	FString IniName = FString::Printf(TEXT("%ls") PATH_SEPARATOR TEXT("cache.ini"), *GSys->CachePath);
+	CacheIni.SetString(TEXT("Cache"), Guid.String(), *Filename, *IniName);
+	return TRUE;
 }
 
 /*-----------------------------------------------------------------------------
 	execSaveFile - Decompress the temporary file (the buffer to which all the
-	chunks were appended) and then save it in the right folder
+	chunks were appended), check it and then put it into the cache
 -----------------------------------------------------------------------------*/
 void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 { 
 	guard (UUZHandler::execSaveFile);
-	P_GET_UBOOL(bCache);
+	P_GET_UBOOL(bCache); // kept for the script interface: downloads always go to the cache
 	P_FINISH;	
 	
 	// Close temp file	
 	delete ((FArchive*)UzAr);	
 
 	// Reopen as file reader
-	FArchive* Reader = GFileManager->CreateFileReader( TEXT("udemouz.tmp"), FILEREAD_NoFail, GError );
+	FArchive* Reader = GFileManager->CreateFileReader(UDEMO_UZ_TMP_FILE, FILEREAD_NoFail, GError);
 
 	// Check the file signature
 	INT Signature;
@@ -84,13 +96,18 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 	}
 	unguard;
 
-	// Get the filename
+	// Get the filename. It comes from inside the download and only names the
+	// package in cache.ini, so whatever stands in front of the bare name goes.
 	*Reader << Filename;
+	Filename = appFileBaseName(*Filename);
 	GLog->Logf(TEXT("Beginning decompression sequence on '%s.uz'"),*Filename);
-	FString Filepath = FindDir(Filename);	
-	FString FilenameFull;
-	FilenameFull = Filepath+Filename;
-	GLog->Logf(TEXT("Target File: %s"),*FilenameFull);
+	if (!Filename.Len())
+	{
+		*(BYTE*)Result = 3;
+		GWarn->Logf(TEXT("Downloaded file carries no file name"));
+		delete Reader;
+		return;
+	}
 	
 	// Init the codec - Original codec broken in VC++ .NET
 #if !UNREAL_TOURNAMENT_UTPG
@@ -111,36 +128,32 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 	Codec.AddCodec(new FCodecHuffman); 
 #endif
   
-	// Create filewriter for decompressed file and decompress
+	// Decompress into a temporary file: nothing in place is touched until the
+	// download has passed every check
 	guard(Decompress);
-	if (bCache)
-		UzDeCompAr = GFileManager->CreateFileWriter(TEXT("udemo.tmp"), FILEWRITE_NoFail, GError);
-	else
-		UzDeCompAr = GFileManager->CreateFileWriter( *FilenameFull, FILEWRITE_NoFail, GError );	
+	UzDeCompAr = GFileManager->CreateFileWriter(UDEMO_TMP_FILE, FILEWRITE_NoFail, GError);
 	Codec.Decode( *Reader, *(FArchive*)UzDeCompAr );
 	delete (FArchive*)UzDeCompAr;
     delete Reader; 
 	unguard;	
 
 	// Delete temp file
-	GLog->Logf(TEXT("Deleting temporary file: udemouz.tmp"));
-	GFileManager->Delete( TEXT("udemouz.tmp"), true, true );
+	GLog->Logf(TEXT("Deleting temporary file: ") UDEMO_UZ_TMP_FILE);
+	GFileManager->Delete(UDEMO_UZ_TMP_FILE, true, true);
 	
 	// Now check the file integrity - reopen file for reading
 	guard(PackageTests);
 	// Ignore int files	
 	if (Filename.Mid(Filename.InStr(TEXT("."),true)).Locs() == TEXT(".int"))
 	{
+		GFileManager->Delete(UDEMO_TMP_FILE, true, true);
 		*(BYTE*)Result = 0;
 		return;
 	}
 
 	// Not int file => must be upackage
-	if (bCache)
-		Reader = GFileManager->CreateFileReader(TEXT("udemo.tmp"), FILEREAD_NoFail, GError );
-	else
-		Reader = GFileManager->CreateFileReader(*FilenameFull, FILEREAD_NoFail, GError);
-	
+	Reader = GFileManager->CreateFileReader(UDEMO_TMP_FILE, FILEREAD_NoFail, GError );
+
 	// Check Tag
 	INT Tag;
 	*Reader << Tag;
@@ -149,7 +162,7 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 		*(BYTE*)Result=3;
 		GWarn->Logf(TEXT("Download file is NOT a valid UTPackage (has tag: %x)"),Tag);
 		delete Reader;
-		GFileManager->Delete( *FilenameFull, true, true );
+		GFileManager->Delete(UDEMO_TMP_FILE, true, true);
 		return;
 	}
 
@@ -162,32 +175,25 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 		*(BYTE*)Result=2;
 		GWarn->Logf(TEXT("Download file's GUID (%s) does not match goal GUID (%s)"),dGuid.String(),FileGUID.String());
 		delete Reader;
-		GFileManager->Delete( *FilenameFull, true, true );		
+		GFileManager->Delete(UDEMO_TMP_FILE, true, true);
 		return;
 	}
 
 	// Check Generations
 	INT GenCount;
 	*Reader << GenCount;
+	delete Reader;
 	if (GenCount < FileGen)
 	{ 
 		*(BYTE*)Result=1;
 		GWarn->Logf(TEXT("Downloaded file has outdated generation (Goal: %i, downloaded: %i)"),FileGen,GenCount);
-		delete Reader;
-		return; //don't delete: user can "force save"
+		return; // stays in UDEMO_TMP_FILE: the user can still force save it
 	}
 
-	delete Reader;
-
-	if (bCache)
+	if (!InstallDownload(Filename, dGuid))
 	{
-		FConfigCacheIni CacheIni;
-		FString RealFileName = FString::Printf(TEXT("%s") PATH_SEPARATOR TEXT("%s.uxx"), *GSys->CachePath, dGuid.String());		
-		FString IniName = FString::Printf( TEXT("%s") PATH_SEPARATOR TEXT("cache.ini"), *GSys->CachePath);
-		CacheIni.SetString(TEXT("Cache"), dGuid.String(), *Filename, *IniName);
-
-		GLog->Logf(TEXT("Moving udemo.tmp to %s"), *RealFileName);
-		GFileManager->Move(*RealFileName, TEXT("udemo.tmp"), 1, 1);
+		*(BYTE*)Result = 3;
+		return;
 	}
 
 	unguard;
@@ -196,14 +202,17 @@ void UUZHandler::execSaveFile (FFrame& Stack, RESULT_DECL)
 }
 
 /*-----------------------------------------------------------------------------
-	execForceSave - Removed in 3.3
+	execForceSave - Install a download that only failed the generation check
+	(SaveFile left it in UDEMO_TMP_FILE, its GUID did match)
 -----------------------------------------------------------------------------*/
 void UUZHandler::execForceSave (FFrame& Stack, RESULT_DECL)
 { 
 	guard (UUZHandler::execForceSave);
-	P_GET_UBOOL(bCache);
+	P_GET_UBOOL(bCache); // kept for the script interface: downloads always go to the cache
 	P_FINISH;
-	// Removed
+
+	if (GFileManager->FileSize(UDEMO_TMP_FILE) >= 0 && Filename.Len())
+		InstallDownload(Filename, FileGUID);
 	unguard
 }
 
