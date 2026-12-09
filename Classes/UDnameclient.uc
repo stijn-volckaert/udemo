@@ -83,13 +83,24 @@ function CheckRec()
 // =============================================================================
 function DoRename()
 {
-	local int i;
+	local string NewName;
 
-	i = InStr(NameEdit.GetValue(), ".");  //check for .dem presence
+	NewName = NameEdit.GetValue();
+	if (Right(NewName, 4) ~= ".dem")  //check for .dem presence
+		NameEdit.EditBox.Value = Left(NewName, Len(NewName) - 4);
 
-	if (i != -1)
-		NameEdit.EditBox.Value = Left(NameEdit.GetValue(), i);
-	if (DemReader.Rename(UDClientWindow(OwnerWindow).demos.GetValue2() $ 
+	// Unchanged or empty: nothing to rename. Moving a file onto itself would
+	// delete it, as the replacing move removes the target first.
+	if (NameEdit.GetValue() == "" || NameEdit.GetValue() == UDClientWindow(OwnerWindow).demos.GetValue())
+	{
+		ParentWindow.Close();
+		return;
+	}
+
+	// Never rename onto another demo (it would be replaced), nor onto the same
+	// file in another letter case (on Windows it would be deleted)
+	if (UDClientWindow(OwnerWindow).demos.FindItemIndex(NameEdit.GetValue(), true) == -1 &&
+		DemReader.Rename(UDClientWindow(OwnerWindow).demos.GetValue2() $ 
 		UDClientWindow(OwnerWindow).demos.GetValue() $ ".dem", 
 		UDClientWindow(OwnerWindow).demos.GetValue2() $ NameEdit.GetValue() $ ".dem")) //attempt to rename
 	{

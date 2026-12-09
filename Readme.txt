@@ -123,6 +123,9 @@ v3.6.0:
 * [FIXED] Saving a download with an outdated generation anyway did nothing
 * [FIXED] Deleting a demo could delete another file when ".dem" appeared
   elsewhere in its path or name
+* [FIXED] Renaming a demo deleted it when the name was left unchanged or only
+  its letter case changed, replaced another demo of the same name, and cut the
+  new name at its first dot
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps
