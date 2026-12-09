@@ -186,16 +186,33 @@ void Uudnative::execDemoRead (FFrame& Stack, RESULT_DECL)
 	P_GET_OBJECT(ULevel,mylevel); //xlevel
 	P_FINISH;
 
-	UGameEngine* GameEngine = CastChecked<UGameEngine>( mylevel->Engine );
-	FURL BaseURL;
-	if (GameEngine)
-		BaseURL = GameEngine->LastURL;
-	else
-		BaseURL.LoadURLConfig( TEXT("DefaultPlayer"), TEXT("User") );
+	// Buggie: The argument is a demo file name, optionally followed by "?option" pairs.
+	// It is not a URL: parsing it as one takes '#' for a portal, "x:" for a
+	// protocol and a dotted name for a host, so only the options are split off.
+	// The pieces are cut in place: every '?' ends the piece in front of it.
+	FURL URL;
+	TCHAR* Option = appStrchr(*myfile, '?');
+	TCHAR* Next;
+	if (Option)
+		*Option++ = 0;
+	while (Option)
+	{
+		Next = appStrchr(Option, '?');
+		if (Next)
+			*Next++ = 0;
+		if (*Option)
+			URL.AddOption(Option);
+		Option = Next;
+	}
+	myfile.RecalculateLength();
 
-	FURL URL(&BaseURL, *myfile, TRAVEL_Absolute);
-	URL.Map += TEXT(".dem");		
-	debugf(TEXT("Opening demo driver to read demo file '%ls' from '%ls'"), *URL.Map, *myfile);
+	// Buggie: Callers pass the name without the extension. One that already ends in
+	// ".dem" keeps it, unless a file with the extension doubled really exists.
+	URL.Map = myfile + TEXT(".dem");
+	if (myfile.Len() >= 4 && appStricmp(*myfile + myfile.Len() - 4, TEXT(".dem")) == 0 && GFileManager->FileSize(*URL.Map) < 0)
+		URL.Map = myfile;
+
+	debugf(TEXT("Opening demo driver to read demo file '%ls'"), *URL.Map);
 	
 	if (DemoDriver)
 	{
