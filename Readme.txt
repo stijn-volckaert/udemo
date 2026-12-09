@@ -138,6 +138,7 @@ v3.6.0:
   crash the game: the abandoned download kept its temporary file locked
 * [FIXED] udnative.GetArray crashed or read past the HUD for a None or
   non-ChallengeHUD HUD, an unknown array name or an index out of bounds
+* [FIXED] Seeking crashed the game when TickSize in udemo.ini was zero or less
 * [ADDED] Command "DemoPanel", which opens a floating playback panel with a
   clickable timeline (click or drag to seek, mouse wheel to step), pause,
   speed/slow motion controls, camera modes and hud toggles. The demo keeps

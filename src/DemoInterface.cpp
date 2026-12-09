@@ -176,8 +176,12 @@ void UDemoInterface::execReadCache (FFrame& Stack, RESULT_DECL)
 	FTime Res, LastTime(0.0);
 	BYTE Done = 0;
 
+	// inc is TickSize from udemo.ini. Zero, negative or NaN would never get
+	// anywhere, so step in small ticks instead of failing an assertion.
+	if (!(inc > 0.f))
+		inc = 0.01f;
+
 	// Assertions
-	check(inc>0);
 	check(DemoSpec->XLevel);
 	check(DemoSpec->XLevel->Actors.Num());
 
