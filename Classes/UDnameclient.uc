@@ -94,11 +94,22 @@ function CheckRec()
 // =============================================================================
 function DoRename()
 {
-	local string NewName;
+	local string NewName, Clean, Ch;
+	local int i;
 
 	NewName = NameEdit.GetValue();
 	if (Right(NewName, 4) ~= ".dem")  //check for .dem presence
-		NameEdit.EditBox.Value = Left(NewName, Len(NewName) - 4);
+		NewName = Left(NewName, Len(NewName) - 4);
+
+	// Drop what a file name cannot hold: on Linux a '/' would move the demo into
+	// a subfolder, where the demo list no longer sees it
+	for (i = 0; i < Len(NewName); i++)
+	{
+		Ch = Mid(NewName, i, 1);
+		if (InStr("\\/*?<:>\"|", Ch) == -1)
+			Clean $= Ch;
+	}
+	NameEdit.EditBox.Value = Clean;
 
 	// Unchanged or empty: nothing to rename. Moving a file onto itself would
 	// delete it, as the replacing move removes the target first.

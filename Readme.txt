@@ -125,8 +125,8 @@ v3.6.0:
 * [FIXED] Deleting a demo could delete another file when ".dem" appeared
   elsewhere in its path or name
 * [FIXED] Renaming a demo deleted it when the name was left unchanged or only
-  its letter case changed, replaced another demo of the same name, and cut the
-  new name at its first dot
+  its letter case changed, replaced another demo of the same name, cut the
+  new name at its first dot, and passed on characters a file name cannot hold
 * [FIXED] Recording a demo cut the typed name at its first dot, and passed on
   characters a file name cannot hold
 * [FIXED] A corrupt demo could crash the game when selected in the demo
