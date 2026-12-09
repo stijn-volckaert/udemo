@@ -65,12 +65,11 @@ function Notify(UWindowDialogControl C, byte E)
 // =============================================================================
 function CheckRec()
 {
-	local int i;
+	local string NewName;
 
-	i = InStr(NameEdit.GetValue(), ".");  //check for .dem presense
-
-	if (i != -1)
-		NameEdit.EditBox.Value = Left(NameEdit.GetValue(), i);
+	NewName = NameEdit.GetValue();
+	if (Right(NewName, 4) ~= ".dem")  //check for .dem presense
+		NameEdit.EditBox.Value = Left(NewName, Len(NewName) - 4);
 	if (UDClientWindow(OwnerWindow).demos.FindItemIndex(NameEdit.GetValue(), true) != -1) //prompt user.
 		overwrite = MessageBox(LocConfirmFileOverwrite, LocConfirmFileOverwritePrefix $ 
 			NameEdit.GetValue() $ LocConfirmFileOverwriteSuffix, MB_YesNo, MR_No, MR_None);
